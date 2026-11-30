@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApnaMart - 100+ Groceries Delivered in 10 Minutes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f7f7fa;
+      color: #1e192b;
+    }
+    .brand-purple { background-color: #3c006b; }
+    .brand-pink { background-color: #ff3269; }
+    .brand-pink-text { color: #ff3269; }
+    .brand-purple-text { color: #3c006b; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .product-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px -5px rgba(60, 0, 107, 0.12);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.4); opacity: 0; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    .live-dot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #10b981;
+      animation: pulse-ring 1.5s infinite;
+    }
+    @keyframes scan-line {
+      0%, 100% { top: 8%; }
+      50% { top: 86%; }
+    }
+    .qr-scan-line {
+      animation: scan-line 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6">
+
+      <!-- Own Brand Logo & Delivery Location -->
+      <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+        <button onclick="resetHome()" class="flex items-center gap-2 focus:outline-none group">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl brand-purple flex items-center justify-center text-white font-extrabold text-xl shadow-md group-hover:scale-105 transition">
+            <i class="fa-solid fa-bolt text-yellow-400"></i>
+          </div>
+          <div class="text-left">
+            <span class="text-xl sm:text-2xl font-extrabold tracking-tight brand-purple-text">apna<span class="brand-pink-text">mart</span></span>
+          </div>
+        </button>
+
+        <div class="hidden md:block h-8 w-[1px] bg-gray-200"></div>
+
+        <!-- Location Selector -->
+        <button onclick="openModal('locationModal')" class="text-left hover:bg-purple-50 px-2.5 py-1.5 rounded-xl transition max-w-[190px] sm:max-w-[230px]">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs sm:text-sm font-extrabold text-gray-900">Delivery in <span class="brand-pink-text">10 mins</span></span>
+            <i class="fa-solid fa-chevron-down text-[10px] text-gray-500"></i>
+          </div>
+          <p id="currentAddressText" class="text-xs text-gray-500 truncate">Sector 14, Main Market Road, Mumbai</p>
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="flex-1 max-w-2xl">
+        <div class="relative flex items-center">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-gray-400 text-sm"></i>
+          <input
+            id="searchInput"
+            type="text"
+            oninput="handleSearch(this.value)"
+            placeholder="Search 100 items: milk, bread, apples, rice, tea, chips..."
+            class="w-full bg-gray-100 hover:bg-gray-50 focus:bg-white border border-transparent focus:border-purple-400 rounded-xl py-2.5 pl-10 pr-9 text-sm outline-none transition"
+          />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 text-gray-400 hover:text-gray-600">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Action Buttons: Orders, Login, Cart -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button onclick="openModal('ordersModal')" class="hidden sm:flex flex-col items-center justify-center px-3 py-1.5 rounded-xl hover:bg-gray-100 text-gray-700 transition" title="My Orders">
+          <i class="fa-solid fa-receipt text-base"></i>
+          <span class="text-[11px] font-semibold mt-0.5">Orders</span>
+        </button>
+
+        <button id="loginBtn" onclick="openModal('loginModal')" class="flex flex-col items-center justify-center px-3 py-1.5 rounded-xl hover:bg-gray-100 text-gray-700 transition">
+          <i class="fa-regular fa-user text-base"></i>
+          <span id="userLabel" class="text-[11px] font-semibold mt-0.5">Sign In</span>
+        </button>
+
+        <button onclick="toggleCart(true)" class="brand-pink hover:opacity-95 text-white px-3.5 sm:px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2.5 shadow-md shadow-pink-200 transition active:scale-95">
+          <i class="fa-solid fa-bag-shopping text-base"></i>
+          <div id="headerCartSummary" class="text-left leading-tight">
+            <span class="block text-xs font-bold">My Cart</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Location Sub-bar -->
+    <div class="md:hidden bg-purple-50/70 px-4 py-1.5 border-t border-purple-100 flex items-center justify-between">
+      <button onclick="openModal('locationModal')" class="flex items-center gap-1.5 text-xs text-gray-700 truncate">
+        <i class="fa-solid fa-location-dot brand-pink-text"></i>
+        <span class="font-bold">10 mins</span> •
+        <span id="mobileAddressText" class="truncate text-gray-600">Sector 14, Main Market Road, Mumbai</span>
+        <i class="fa-solid fa-chevron-down text-[10px] ml-1"></i>
+      </button>
+      <button onclick="openModal('ordersModal')" class="text-xs font-bold brand-purple-text shrink-0 ml-2">Orders</button>
+    </div>
+  </header>
+
+  <!-- Active Order Tracking Banner -->
+  <div id="liveOrderBanner" class="hidden bg-emerald-900 text-white px-4 py-3 shadow-md">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="relative w-3.5 h-3.5 rounded-full bg-emerald-400 live-dot shrink-0"></div>
+        <div>
+          <p class="text-xs sm:text-sm font-bold">
+            Order <span id="bannerOrderId" class="underline">#AM1024</span> is on the way! Arriving in <span id="bannerCountdown" class="text-yellow-300 font-extrabold">09:59</span> mins
+          </p>
+          <p id="bannerOrderStatus" class="text-[11px] text-emerald-200">Rider assigned & picked up your fresh groceries from nearby store</p>
+          <p id="bannerCustomerDestination" class="text-[11px] text-amber-200 font-semibold mt-0.5"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a id="bannerMapLink" href="#" target="_blank" rel="noopener noreferrer" class="bg-amber-400 hover:bg-amber-300 text-gray-950 text-xs font-extrabold px-3 py-1.5 rounded-lg transition">
+          <i class="fa-solid fa-map-location-dot mr-1"></i>Destination Map
+        </a>
+        <button onclick="openModal('ordersModal')" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
+          Track Live
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-7">
+
+    <!-- Hero Promo Banners -->
+    <section id="heroSection" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="md:col-span-2 rounded-2xl brand-purple text-white p-6 sm:p-7 relative overflow-hidden flex flex-col justify-between min-h-[185px] shadow-lg">
+        <div class="relative z-10 max-w-md space-y-2">
+          <span class="inline-block bg-yellow-400 text-purple-950 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">100+ Daily Essentials • 10-Min Delivery</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Fresh Groceries & Kitchen Staples at Your Doorstep</h1>
+          <p class="text-xs sm:text-sm text-purple-200">Use code <span class="font-bold text-white bg-white/15 px-2 py-0.5 rounded">WELCOME50</span> for flat ₹50 OFF on orders above ₹199</p>
+          <div class="pt-2">
+            <button onclick="scrollToProducts()" class="brand-pink hover:opacity-95 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow transition">
+              Shop 100 Items Now <i class="fa-solid fa-arrow-right ml-1.5"></i>
+            </button>
+          </div>
+        </div>
+        <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=500&q=80" alt="Fresh Groceries" class="hidden sm:block absolute right-0 bottom-0 h-full w-56 object-cover opacity-85" style="-webkit-mask-image: linear-gradient(to right, transparent, black 35%);" />
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 text-white p-6 flex flex-col justify-between min-h-[185px] shadow-lg relative overflow-hidden">
+        <div class="relative z-10 space-y-1.5">
+          <span class="inline-block bg-white/20 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">Farm Fresh</span>
+          <h2 class="text-xl font-extrabold leading-snug">Morning Dairy, Bread & Eggs</h2>
+          <p class="text-xs text-pink-100">Delivered chilled before your morning tea.</p>
+        </div>
+        <button onclick="selectCategory('Dairy & Bread')" class="relative z-10 self-start bg-white text-rose-600 font-extrabold text-xs px-4 py-2 rounded-xl shadow hover:bg-pink-50 transition">
+          Explore Dairy →
+        </button>
+        <i class="fa-solid fa-mug-hot text-white/15 text-8xl absolute -right-3 -bottom-3"></i>
+      </div>
+    </section>
+
+    <!-- Category Pills Bar -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg sm:text-xl font-extrabold text-gray-900">Shop by Category</h2>
+        <span id="productCountBadge" class="text-xs font-semibold text-gray-500">Showing 100 items</span>
+      </div>
+      <div id="categoryBar" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Product Grid -->
+    <section id="productsSection" class="space-y-4 pb-12">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="activeCategoryTitle" class="text-lg sm:text-xl font-extrabold text-gray-900">All 100 Essentials</h2>
+        <div class="flex items-center gap-2">
+          <label for="sortSelect" class="text-xs text-gray-500 font-medium">Sort:</label>
+          <select id="sortSelect" onchange="handleSort(this.value)" class="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-gray-700 outline-none focus:border-purple-400">
+            <option value="featured">Relevance</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+            <option value="discount">Highest Discount</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grid Container -->
+      <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-gray-100">
+        <div class="w-16 h-16 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mx-auto mb-3 text-2xl">
+          <i class="fa-solid fa-basket-shopping"></i>
+        </div>
+        <h3 class="text-base font-bold text-gray-800">No matching products found</h3>
+        <p class="text-xs text-gray-500 mt-1">Try searching for "milk", "mango", "chips", "rice", or "tea"</p>
+        <button onclick="resetHome()" class="mt-4 brand-purple text-white text-xs font-bold px-4 py-2 rounded-xl">Reset Filters</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-gray-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg brand-purple flex items-center justify-center text-white font-bold">
+          <i class="fa-solid fa-bolt text-yellow-400 text-sm"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg brand-purple-text">apna<span class="brand-pink-text">mart</span></span>
+          <p class="text-[11px] text-gray-500">Hyperlocal 10-Minute Grocery Delivery Web Application (100 Products Catalog)</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-4 text-xs text-gray-500 font-medium">
+        <span><i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i> 100% Fresh & Quality Checked</span>
+        <span><i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Express Dispatch</span>
+        <span><i class="fa-solid fa-headset text-purple-600 mr-1"></i> 24/7 Support</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Slide-Out Cart Drawer -->
+  <div id="cartOverlay" onclick="toggleCart(false)" class="fixed inset-0 bg-black/50 z-50 hidden backdrop-blur-xs transition-opacity"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-gray-50 z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+
+    <!-- Drawer Header -->
+    <div class="bg-white px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <h3 class="text-lg font-extrabold text-gray-900">Your Cart</h3>
+        <span id="drawerItemCount" class="bg-purple-100 brand-purple-text text-xs font-extrabold px-2.5 py-0.5 rounded-full">0 items</span>
+      </div>
+      <button onclick="toggleCart(false)" class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-600">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <!-- Free Delivery Progress Banner -->
+    <div class="bg-emerald-50 border-b border-emerald-100 px-5 py-2.5">
+      <div class="flex items-center gap-2 text-xs font-bold text-emerald-800">
+        <i class="fa-solid fa-truck-fast text-emerald-600"></i>
+        <span id="freeDeliveryMsg">Add items worth ₹199 for FREE delivery</span>
+      </div>
+      <div class="w-full bg-emerald-200/70 h-1.5 rounded-full mt-1.5 overflow-hidden">
+        <div id="freeDeliveryBar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Cart Items Scroll Area -->
+    <div id="cartBody" class="flex-1 overflow-y-auto p-4 space-y-4">
+      <div id="emptyCartView" class="h-full flex flex-col items-center justify-center text-center py-12">
+        <img src="https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=300&q=80" alt="Empty Basket" class="w-32 h-32 object-cover rounded-full mb-4 shadow-md opacity-90" />
+        <h4 class="text-base font-extrabold text-gray-800">Your cart is empty</h4>
+        <p class="text-xs text-gray-500 max-w-xs mt-1">Add fresh fruits, dairy, or snacks and get them delivered in 10 minutes!</p>
+        <button onclick="toggleCart(false)" class="mt-5 brand-pink text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow">
+          Browse Products
+        </button>
+      </div>
+
+      <div id="populatedCartView" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-gray-100 divide-y divide-gray-100" id="cartItemsList"></div>
+
+        <!-- Promo Code Box -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-gray-100">
+          <label class="text-xs font-extrabold text-gray-800 flex items-center gap-1.5 mb-2">
+            <i class="fa-solid fa-ticket brand-pink-text"></i> Apply Promo Coupon
+          </label>
+          <div class="flex gap-2">
+            <input id="couponInput" type="text" placeholder="Try WELCOME50" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold uppercase outline-none focus:border-purple-400" />
+            <button onclick="applyCoupon()" class="brand-purple text-white text-xs font-bold px-4 py-2 rounded-xl hover:opacity-95 transition">Apply</button>
+          </div>
+          <p id="couponFeedback" class="text-[11px] mt-1.5 hidden"></p>
+        </div>
+
+        <!-- Bill Details -->
+        <div class="bg-white rounded-2xl p-4 shadow-xs border border-gray-100 space-y-2 text-xs">
+          <h4 class="font-extrabold text-gray-900 text-sm mb-2">Bill Summary</h4>
+          <div class="flex justify-between text-gray-600">
+            <span>Item Total</span>
+            <span id="billItemTotal" class="font-semibold text-gray-900">₹0</span>
+          </div>
+          <div class="flex justify-between text-gray-600">
+            <span>Handling Charge</span>
+            <span class="font-semibold text-gray-900">₹5</span>
+          </div>
+          <div class="flex justify-between text-gray-600">
+            <span>Delivery Fee <span class="text-[10px] text-emerald-600 font-bold">(Free above ₹199)</span></span>
+            <span id="billDeliveryFee" class="font-semibold text-gray-900">₹25</span>
+          </div>
+          <div id="billDiscountRow" class="hidden justify-between text-emerald-600 font-bold">
+            <span>Coupon Discount (WELCOME50)</span>
+            <span id="billDiscount">-₹50</span>
+          </div>
+          <div class="border-t border-dashed border-gray-200 pt-2.5 flex justify-between text-sm font-extrabold text-gray-900">
+            <span>To Pay</span>
+            <span id="billGrandTotal">₹0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Checkout Footer -->
+    <div id="cartFooter" class="hidden bg-white border-t border-gray-200 p-4">
+      <button onclick="openCheckout()" class="w-full brand-pink hover:opacity-95 text-white font-extrabold py-3.5 px-5 rounded-xl shadow-lg shadow-pink-200 flex items-center justify-between transition active:scale-[0.99]">
+        <div class="text-left">
+          <span id="footerPayTotal" class="block text-base leading-none">₹0</span>
+          <span class="text-[10px] font-medium text-pink-100">TOTAL (INCL. TAXES)</span>
+        </div>
+        <span class="text-sm">Proceed to Checkout <i class="fa-solid fa-chevron-right ml-1"></i></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Product Quick-View Modal -->
+  <div id="productModal" class="fixed inset-0 bg-black/55 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
+      <div class="relative bg-gray-50 h-60 flex items-center justify-center">
+        <img id="modalProdImg" src="" alt="" class="h-full w-full object-cover" />
+        <button onclick="closeModal('productModal')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-gray-700 hover:bg-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <span id="modalProdBadge" class="absolute top-3 left-3 brand-purple text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">10 MINS</span>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span id="modalProdCat" class="text-[11px] font-bold uppercase tracking-wider brand-pink-text">Category</span>
+            <h3 id="modalProdName" class="text-lg font-extrabold text-gray-900 mt-0.5">Product Name</h3>
+            <p id="modalProdUnit" class="text-xs font-semibold text-gray-500">500 g</p>
+          </div>
+          <div class="text-right">
+            <span id="modalProdPrice" class="text-xl font-extrabold text-gray-900">₹0</span>
+            <span id="modalProdMrp" class="block text-xs text-gray-400 line-through">₹0</span>
+          </div>
+        </div>
+        <p id="modalProdDesc" class="text-xs text-gray-600 leading-relaxed">Freshly sourced and quality checked before instant dispatch.</p>
+        <div id="modalActionContainer" class="pt-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location Modal -->
+  <div id="locationModal" class="fixed inset-0 bg-black/55 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-gray-900">Select Delivery Location</h3>
+        <button onclick="closeModal('locationModal')" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-2">
+        <input id="customAddressInput" type="text" placeholder="Enter your flat, street, or area..." class="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs outline-none focus:border-purple-500" />
+        <button onclick="saveCustomAddress()" class="w-full brand-purple text-white text-xs font-bold py-2.5 rounded-xl">Save Address</button>
+      </div>
+      <div class="border-t border-gray-100 pt-3 space-y-1.5">
+        <p class="text-[11px] font-bold text-gray-400 uppercase">Saved Addresses</p>
+        <button onclick="setAddress('Sector 14, Main Market Road, Mumbai')" class="w-full text-left p-2.5 rounded-xl hover:bg-purple-50 flex items-center gap-3 transition">
+          <i class="fa-solid fa-house brand-pink-text"></i>
+          <div>
+            <p class="text-xs font-bold text-gray-800">Home</p>
+            <p class="text-[11px] text-gray-500">Sector 14, Main Market Road, Mumbai</p>
+          </div>
+        </button>
+        <button onclick="setAddress('Block B, IT Tech Park, Phase 2, Mumbai')" class="w-full text-left p-2.5 rounded-xl hover:bg-purple-50 flex items-center gap-3 transition">
+          <i class="fa-solid fa-briefcase brand-purple-text"></i>
+          <div>
+            <p class="text-xs font-bold text-gray-800">Office / College</p>
+            <p class="text-[11px] text-gray-500">Block B, IT Tech Park, Phase 2, Mumbai</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login / Sign-In Modal -->
+  <div id="loginModal" class="fixed inset-0 bg-black/55 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 relative">
+      <button onclick="closeModal('loginModal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      <div class="w-12 h-12 rounded-2xl brand-purple flex items-center justify-center text-white text-xl font-extrabold">
+        <i class="fa-solid fa-bolt text-yellow-400"></i>
+      </div>
+      <div>
+        <h3 class="text-xl font-extrabold text-gray-900">Sign In to ApnaMart</h3>
+        <p id="loginSubtitle" class="text-xs text-gray-500 mt-0.5">Sign in with your name & mobile number to place orders</p>
+      </div>
+      <div id="authNoticeBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold p-2.5 rounded-xl">
+        <i class="fa-solid fa-lock mr-1"></i> Sign-in is required before placing an order.
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-[11px] font-bold text-gray-600">Your Full Name *</label>
+          <input id="loginNameInput" type="text" placeholder="e.g. Rohan Sharma" class="w-full mt-1 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-gray-600">Mobile Number (10 digits) *</label>
+          <div class="flex items-center border border-gray-200 rounded-xl overflow-hidden mt-1 focus-within:border-purple-500">
+            <span class="px-3 py-2.5 bg-gray-50 text-xs font-bold text-gray-600 border-r border-gray-200">+91</span>
+            <input id="loginPhoneInput" type="tel" maxlength="10" placeholder="9876543210" class="w-full px-3 py-2.5 text-sm outline-none" />
+          </div>
+        </div>
+        <p id="loginErrorMsg" class="text-xs font-bold text-rose-600 hidden"></p>
+        <button onclick="handleLogin()" class="w-full brand-pink text-white font-bold py-3 rounded-xl text-sm shadow-md hover:opacity-95 transition">
+          Sign In & Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checkout Payment Modal (UPI Default Scanner + Card Number Form + Cash) -->
+  <div id="checkoutModal" class="fixed inset-0 bg-black/55 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-gray-900">Select Payment Method</h3>
+          <p class="text-[11px] text-gray-500">Signed in as <span id="checkoutUserBadge" class="font-bold text-purple-800">User</span></p>
+        </div>
+        <button onclick="closeModal('checkoutModal')" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="bg-purple-50 rounded-xl p-3 flex items-center justify-between text-xs">
+        <span class="font-semibold text-purple-900 truncate pr-2">Delivering to: <b id="checkoutAddrPreview">Sector 14</b></span>
+        <span id="checkoutAmountBadge" class="font-extrabold text-sm brand-purple-text shrink-0">₹0</span>
+      </div>
+
+      <div class="space-y-2.5">
+        <!-- 1. UPI (Default with Live QR Scanner) -->
+        <div class="border border-purple-500 bg-purple-50/40 rounded-xl p-3 transition" id="upiOptionBox">
+          <label class="flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3">
+              <input type="radio" name="payMethod" value="UPI QR Scanner" checked onchange="onPaymentMethodChange()" class="accent-purple-700 w-4 h-4" />
+              <div>
+                <p class="text-xs font-extrabold text-gray-900">UPI Scan & Pay <span class="ml-1 bg-purple-100 text-purple-800 text-[10px] px-1.5 py-0.5 rounded font-bold">DEFAULT</span></p>
+                <p class="text-[11px] text-gray-500">Scan QR code with GPay, PhonePe, Paytm or BHIM</p>
+              </div>
+            </div>
+            <i class="fa-solid fa-qrcode text-purple-700 text-lg"></i>
+          </label>
+
+          <!-- Default UPI QR Scanner Panel -->
+          <div id="upiScannerPanel" class="mt-3 pt-3 border-t border-purple-200/80 space-y-2.5">
+            <div class="bg-white border border-purple-200 rounded-xl p-3 flex flex-col items-center text-center">
+              <p class="text-[11px] font-bold text-gray-700 mb-2">Scan QR to Pay <span id="qrPayAmount" class="brand-pink-text font-extrabold">₹0</span></p>
+              <div class="relative w-36 h-36 bg-white border-2 border-purple-900 rounded-xl p-2 flex items-center justify-center overflow-hidden shadow-xs">
+                <img id="upiQrImage" src="" alt="UPI Payment QR Code" class="w-full h-full object-contain" />
+                <div class="qr-scan-line absolute left-1 right-1 h-0.5 bg-rose-500 shadow-[0_0_8px_#ff3269]"></div>
+              </div>
+              <p class="text-[11px] font-mono font-bold text-gray-600 mt-2">UPI ID: <span class="text-purple-900">apnamart.10min@upi</span></p>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer bg-white p-2.5 rounded-xl border border-gray-200">
+              <input id="upiScannedCheckbox" type="checkbox" checked class="accent-emerald-600 w-4 h-4" />
+              <span>I have scanned the QR & completed/authorized UPI payment</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. Debit / Credit Card (Enter Card Number, Expiry, CVV) -->
+        <div class="border border-gray-200 rounded-xl p-3 transition" id="cardOptionBox">
+          <label class="flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-3">
+              <input type="radio" name="payMethod" value="Debit / Credit Card" onchange="onPaymentMethodChange()" class="accent-purple-700 w-4 h-4" />
+              <div>
+                <p class="text-xs font-extrabold text-gray-900">Debit / Credit Card</p>
+                <p class="text-[11px] text-gray-500">Visa, Mastercard, RuPay supported</p>
+              </div>
+            </div>
+            <i class="fa-regular fa-credit-card text-gray-600 text-lg"></i>
+          </label>
+
+          <div id="cardDetailsPanel" class="hidden mt-3 pt-3 border-t border-gray-200 space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-gray-600 mb-1">Card Number *</label>
+              <div class="relative">
+                <input
+                  id="cardNumberInput"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="19"
+                  oninput="formatCardNumber(this)"
+                  placeholder="1234 5678 9012 3456"
+                  class="w-full bg-gray-50 border border-gray-300 focus:border-purple-500 focus:bg-white rounded-xl px-3 py-2 text-xs font-mono font-bold tracking-wider outline-none"
+                />
+                <i class="fa-brands fa-cc-visa text-gray-400 text-base absolute right-3 top-2.5"></i>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">Expiry (MM/YY) *</label>
+                <input
+                  id="cardExpiryInput"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="5"
+                  oninput="formatCardExpiry(this)"
+                  placeholder="08/28"
+                  class="w-full bg-gray-50 border border-gray-300 focus:border-purple-500 focus:bg-white rounded-xl px-3 py-2 text-xs font-mono font-bold outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">CVV *</label>
+                <input
+                  id="cardCvvInput"
+                  type="password"
+                  inputmode="numeric"
+                  maxlength="4"
+                  placeholder="123"
+                  class="w-full bg-gray-50 border border-gray-300 focus:border-purple-500 focus:bg-white rounded-xl px-3 py-2 text-xs font-mono font-bold outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-gray-600 mb-1">Name on Card *</label>
+              <input
+                id="cardHolderInput"
+                type="text"
+                placeholder="ROHAN SHARMA"
+                class="w-full bg-gray-50 border border-gray-300 focus:border-purple-500 focus:bg-white rounded-xl px-3 py-2 text-xs font-semibold uppercase outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Cash on Delivery -->
+        <div class="border border-gray-200 rounded-xl p-3 transition" id="codOptionBox">
+          <label class="flex items-center justify-between cursor-pointer hover:bg-gray-50/70">
+            <div class="flex items-center gap-3">
+              <input type="radio" name="payMethod" value="Cash on Delivery" onchange="onPaymentMethodChange()" class="accent-purple-700 w-4 h-4" />
+              <div>
+                <p class="text-xs font-extrabold text-gray-900">Cash / UPI on Delivery</p>
+                <p class="text-[11px] text-gray-500">Pay when your order arrives at door</p>
+              </div>
+            </div>
+            <i class="fa-solid fa-money-bill-wave text-emerald-600 text-lg"></i>
+          </label>
+        </div>
+      </div>
+
+      <p id="checkoutErrorMsg" class="text-xs font-bold text-rose-600 hidden"></p>
+
+      <button onclick="placeOrder()" class="w-full brand-pink hover:opacity-95 text-white font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-pink-200 transition active:scale-[0.99]">
+        Place 10-Min Order • <span id="checkoutBtnAmount">₹0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Orders & Live Tracking Modal -->
+  <div id="ordersModal" class="fixed inset-0 bg-black/55 z-50 hidden items-center justify-center p-4 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <h3 class="text-base font-extrabold text-gray-900">My Orders & Live Tracking</h3>
+        <button onclick="closeModal('ordersModal')" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="ordersListContainer" class="flex-1 overflow-y-auto space-y-3 pr-1">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] bg-gray-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-200 flex items-center gap-2">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastText">Added to cart</span>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      { name: "All", icon: "fa-border-all" },
+      { name: "Fruits & Vegetables", icon: "fa-apple-whole" },
+      { name: "Dairy & Bread", icon: "fa-mug-hot" },
+      { name: "Snacks & Munchies", icon: "fa-cookie-bite" },
+      { name: "Beverages & Tea", icon: "fa-bottle-water" },
+      { name: "Staples & Grains", icon: "fa-wheat-awn" },
+      { name: "Personal Care & Home", icon: "fa-pump-soap" }
+    ];
+
+    const CATEGORY_IMAGES = {
+      "Fruits & Vegetables": "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=400&q=80",
+      "Dairy & Bread": "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=400&q=80",
+      "Snacks & Munchies": "https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=400&q=80",
+      "Beverages & Tea": "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=400&q=80",
+      "Staples & Grains": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=400&q=80",
+      "Personal Care & Home": "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=400&q=80"
+    };
+
+    const ITEM_IMAGES = {
+      // Fruits & Vegetables (18)
+      "Alphonso Mangoes": "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=400&q=80",
+      "Shimla Apples": "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=400&q=80",
+      "Robusta Bananas": "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=400&q=80",
+      "Baby Potatoes": "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=400&q=80",
+      "Red Onions": "https://images.unsplash.com/photo-1508747703725-719777637510?auto=format&fit=crop&w=400&q=80",
+      "Farm Tomatoes": "https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=400&q=80",
+      "Fresh Spinach (Palak)": "https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=400&q=80",
+      "Green Coriander": "https://images.unsplash.com/photo-1592417817098-8fd3d9eb14a5?auto=format&fit=crop&w=400&q=80",
+      "English Cucumber": "https://images.unsplash.com/photo-1449300079323-02e209d9d3a6?auto=format&fit=crop&w=400&q=80",
+      "Green Capsicum": "https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?auto=format&fit=crop&w=400&q=80",
+      "Fresh Carrots": "https://images.unsplash.com/photo-1598170845058-32b9d6a5da37?auto=format&fit=crop&w=400&q=80",
+      "Cauliflower": "https://images.unsplash.com/photo-1568584711075-3d021a7c3ca3?auto=format&fit=crop&w=400&q=80",
+      "Green Peas": "https://images.unsplash.com/photo-1587735243615-c03f25a3de15?auto=format&fit=crop&w=400&q=80",
+      "Pomegranates": "https://images.unsplash.com/photo-1615485290382-441e4d049cb5?auto=format&fit=crop&w=400&q=80",
+      "Nagpur Oranges": "https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=400&q=80",
+      "Green Grapes": "https://images.unsplash.com/photo-1537640538966-79f369143f8f?auto=format&fit=crop&w=400&q=80",
+      "Ginger Root": "https://images.unsplash.com/photo-1615485500704-8e990f9900f7?auto=format&fit=crop&w=400&q=80",
+      "Garlic Pods": "https://images.unsplash.com/photo-1540148426945-6cf22a6b2383?auto=format&fit=crop&w=400&q=80",
+
+      // Dairy & Bread (16)
+      "Toned Fresh Milk": "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=400&q=80",
+      "Full Cream Milk": "https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=400&q=80",
+      "Brown Sandwich Bread": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80",
+      "White Milk Bread": "https://images.unsplash.com/photo-1586444248902-2f64eddc13df?auto=format&fit=crop&w=400&q=80",
+      "Farm White Eggs": "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=400&q=80",
+      "Farm Brown Eggs": "https://images.unsplash.com/photo-1506976785307-8732e854ad03?auto=format&fit=crop&w=400&q=80",
+      "Salted Table Butter": "https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?auto=format&fit=crop&w=400&q=80",
+      "Fresh Malai Paneer": "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=400&q=80",
+      "Classic Plain Curd": "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=400&q=80",
+      "Processed Cheese Slices": "https://images.unsplash.com/photo-1618164436241-4473940d1f5c?auto=format&fit=crop&w=400&q=80",
+      "Greek Yogurt Strawberry": "https://images.unsplash.com/photo-1571212515416-fef01fc43637?auto=format&fit=crop&w=400&q=80",
+      "Burger Buns": "https://images.unsplash.com/photo-1585478259736-3d46785f5331?auto=format&fit=crop&w=400&q=80",
+      "Pav Bread Pack": "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?auto=format&fit=crop&w=400&q=80",
+      "Fresh Whipping Cream": "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=400&q=80",
+      "Sweetened Condensed Milk": "https://images.unsplash.com/photo-1517487881594-2787fef5ebf7?auto=format&fit=crop&w=400&q=80",
+      "Probiotic Drink Pack": "https://images.unsplash.com/photo-1527661591475-527312dd65f5?auto=format&fit=crop&w=400&q=80",
+
+      // Snacks & Munchies (18)
+      "Classic Salted Potato Chips": "https://images.unsplash.com/photo-1566478989037-eec170784d0b?auto=format&fit=crop&w=400&q=80",
+      "Cream & Onion Chips": "https://images.unsplash.com/photo-1613919113640-25732ec5e61f?auto=format&fit=crop&w=400&q=80",
+      "Masala Corn Puffs": "https://images.unsplash.com/photo-1600952841320-db92ec4047ca?auto=format&fit=crop&w=400&q=80",
+      "Butter Popcorn Tub": "https://images.unsplash.com/photo-1578849251782-545a3397a7cb?auto=format&fit=crop&w=400&q=80",
+      "Choco Chip Cookies": "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=400&q=80",
+      "Bourbon Cream Biscuits": "https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=400&q=80",
+      "Roasted Almonds Pouch": "https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=400&q=80",
+      "Salted Cashews Pouch": "https://images.unsplash.com/photo-1563292769-4e05b680bb5a?auto=format&fit=crop&w=400&q=80",
+      "Aloo Bhujia Namkeen": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&q=80",
+      "Navratan Mixture": "https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=400&q=80",
+      "Dark Chocolate Bar": "https://images.unsplash.com/photo-1511381939415-e44015466834?auto=format&fit=crop&w=400&q=80",
+      "Wafer Chocolate Rolls": "https://images.unsplash.com/photo-1606312619070-d48b4c652a52?auto=format&fit=crop&w=400&q=80",
+      "Peri Peri Makhana": "https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=400&q=80",
+      "Nachos Cheese Dip Combo": "https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?auto=format&fit=crop&w=400&q=80",
+      "Digestive Marie Biscuits": "https://images.unsplash.com/photo-1590080876355-df01887951d8?auto=format&fit=crop&w=400&q=80",
+      "Trail Mix Berry & Seed": "https://images.unsplash.com/photo-1536591375665-1e34e427c39b?auto=format&fit=crop&w=400&q=80",
+      "Cheese Crackers": "https://images.unsplash.com/photo-1574085733277-851d9d856a3a?auto=format&fit=crop&w=400&q=80",
+      "Fruit Jelly Cups": "https://images.unsplash.com/photo-1488477304197-427b6a358970?auto=format&fit=crop&w=400&q=80",
+
+      // Beverages & Tea (16)
+      "Assam Leaf Tea": "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=400&q=80",
+      "Gold Dust Tea": "https://images.unsplash.com/photo-1597318181409-cf64d0b5d8a2?auto=format&fit=crop&w=400&q=80",
+      "Instant Filter Coffee": "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=400&q=80",
+      "Cold Brew Coffee Bottle": "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=400&q=80",
+      "Sparkling Cola Can": "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=400&q=80",
+      "Lemon Lime Soda Can": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80",
+      "100% Orange Juice": "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=400&q=80",
+      "Mixed Fruit Nectar": "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=400&q=80",
+      "Packaged Mineral Water": "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=400&q=80",
+      "Electrolyte Sports Drink": "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=400&q=80",
+      "Green Tea Bags": "https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?auto=format&fit=crop&w=400&q=80",
+      "Chocolate Milkshake": "https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=400&q=80",
+      "Ginger Ale Can": "https://images.unsplash.com/photo-1581006852262-e4307cf6283a?auto=format&fit=crop&w=400&q=80",
+      "Coconut Water Tetra": "https://images.unsplash.com/photo-1536657464919-892534f60d6e?auto=format&fit=crop&w=400&q=80",
+      "Peach Iced Tea": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=400&q=80",
+      "Malted Health Drink Jar": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=400&q=80",
+
+      // Staples & Grains (16)
+      "Aged Basmati Rice": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=400&q=80",
+      "Sona Masoori Rice": "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?auto=format&fit=crop&w=400&q=80",
+      "Whole Wheat Chakki Atta": "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=400&q=80",
+      "Unpolished Toor Dal": "https://images.unsplash.com/photo-1515543904379-3d75788fec3b?auto=format&fit=crop&w=400&q=80",
+      "Yellow Moong Dal": "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=400&q=80",
+      "Kabuli Chana": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80",
+      "Sunflower Cooking Oil": "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=400&q=80",
+      "Cold Pressed Groundnut Oil": "https://images.unsplash.com/photo-1620706857370-e1b9770e8bb1?auto=format&fit=crop&w=400&q=80",
+      "Iodized Crystal Salt": "https://images.unsplash.com/photo-1518110925495-5fe2c312bc9f?auto=format&fit=crop&w=400&q=80",
+      "Sulphur-Free Sugar": "https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=400&q=80",
+      "Rolled Oats Pouch": "https://images.unsplash.com/photo-1517673151402-bfd7cf28afb7?auto=format&fit=crop&w=400&q=80",
+      "Classic Masala Poha": "https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=400&q=80",
+      "Durum Wheat Suji (Rava)": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80",
+      "Turmeric Haldi Powder": "https://images.unsplash.com/photo-1615485290398-8f7a4b5f9d5a?auto=format&fit=crop&w=400&q=80",
+      "Kashmiri Red Chilli Powder": "https://images.unsplash.com/photo-1588252303782-cb80119abd6d?auto=format&fit=crop&w=400&q=80",
+      "Garam Masala Blend": "https://images.unsplash.com/photo-1532336414038-cf19250c5757?auto=format&fit=crop&w=400&q=80",
+
+      // Personal Care & Home (16)
+      "Herbal Bath Soap": "https://images.unsplash.com/photo-1600857062241-98e5dba7f214?auto=format&fit=crop&w=400&q=80",
+      "Anti-Dandruff Shampoo": "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=400&q=80",
+      "Fluoride Toothpaste": "https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=400&q=80",
+      "Charcoal Soft Toothbrush": "https://images.unsplash.com/photo-1559591937-2b5523e4a6d5?auto=format&fit=crop&w=400&q=80",
+      "Aloe Handwash Refill": "https://images.unsplash.com/photo-1584305574647-0cc949a2bb9f?auto=format&fit=crop&w=400&q=80",
+      "Lemon Dishwash Gel": "https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&w=400&q=80",
+      "Liquid Laundry Detergent": "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=400&q=80",
+      "Fabric Conditioner": "https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=400&q=80",
+      "Multi-Surface Floor Cleaner": "https://images.unsplash.com/photo-1585421514284-efb74c2b69ba?auto=format&fit=crop&w=400&q=80",
+      "2-Ply Facial Tissues": "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=400&q=80",
+      "Kitchen Roll Towels": "https://images.unsplash.com/photo-1616627561839-074385245ff6?auto=format&fit=crop&w=400&q=80",
+      "Antiseptic Liquid": "https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=400&q=80",
+      "Hydrating Body Lotion": "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=400&q=80",
+      "Vitamin C Face Wash": "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=400&q=80",
+      "Aluminum Foil Roll": "https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?auto=format&fit=crop&w=400&q=80",
+      "Garbage Bags Medium": "https://images.unsplash.com/photo-1528323273322-d81458248d40?auto=format&fit=crop&w=400&q=80"
+    };
+
+    const BASE_ITEMS = [
+      // Fruits & Vegetables (18)
+      ["Alphonso Mangoes", "1 kg", 149, 189, "Fruits & Vegetables"],
+      ["Shimla Apples", "1 kg", 135, 165, "Fruits & Vegetables"],
+      ["Robusta Bananas", "6 pcs", 38, 48, "Fruits & Vegetables"],
+      ["Baby Potatoes", "1 kg", 36, 45, "Fruits & Vegetables"],
+      ["Red Onions", "1 kg", 42, 52, "Fruits & Vegetables"],
+      ["Farm Tomatoes", "500 g", 24, 32, "Fruits & Vegetables"],
+      ["Fresh Spinach (Palak)", "250 g", 20, 28, "Fruits & Vegetables"],
+      ["Green Coriander", "100 g", 15, 22, "Fruits & Vegetables"],
+      ["English Cucumber", "500 g", 30, 38, "Fruits & Vegetables"],
+      ["Green Capsicum", "500 g", 44, 55, "Fruits & Vegetables"],
+      ["Fresh Carrots", "500 g", 32, 40, "Fruits & Vegetables"],
+      ["Cauliflower", "1 pc", 35, 45, "Fruits & Vegetables"],
+      ["Green Peas", "500 g", 55, 70, "Fruits & Vegetables"],
+      ["Pomegranates", "4 pcs", 125, 155, "Fruits & Vegetables"],
+      ["Nagpur Oranges", "1 kg", 88, 110, "Fruits & Vegetables"],
+      ["Green Grapes", "500 g", 68, 85, "Fruits & Vegetables"],
+      ["Ginger Root", "250 g", 28, 36, "Fruits & Vegetables"],
+      ["Garlic Pods", "250 g", 45, 58, "Fruits & Vegetables"],
+
+      // Dairy & Bread (16)
+      ["Toned Fresh Milk", "500 ml", 28, 30, "Dairy & Bread"],
+      ["Full Cream Milk", "1 L", 66, 68, "Dairy & Bread"],
+      ["Brown Sandwich Bread", "400 g", 45, 50, "Dairy & Bread"],
+      ["White Milk Bread", "400 g", 38, 42, "Dairy & Bread"],
+      ["Farm White Eggs", "6 pcs", 48, 55, "Dairy & Bread"],
+      ["Farm Brown Eggs", "12 pcs", 108, 125, "Dairy & Bread"],
+      ["Salted Table Butter", "100 g", 56, 60, "Dairy & Bread"],
+      ["Fresh Malai Paneer", "200 g", 85, 98, "Dairy & Bread"],
+      ["Classic Plain Curd", "400 g", 36, 42, "Dairy & Bread"],
+      ["Processed Cheese Slices", "200 g", 125, 145, "Dairy & Bread"],
+      ["Greek Yogurt Strawberry", "100 g", 40, 48, "Dairy & Bread"],
+      ["Burger Buns", "4 pcs", 35, 40, "Dairy & Bread"],
+      ["Pav Bread Pack", "6 pcs", 32, 36, "Dairy & Bread"],
+      ["Fresh Whipping Cream", "250 ml", 78, 90, "Dairy & Bread"],
+      ["Sweetened Condensed Milk", "380 g", 132, 150, "Dairy & Bread"],
+      ["Probiotic Drink Pack", "5 x 65 ml", 60, 65, "Dairy & Bread"],
+
+      // Snacks & Munchies (18)
+      ["Classic Salted Potato Chips", "90 g", 20, 20, "Snacks & Munchies"],
+      ["Cream & Onion Chips", "115 g", 35, 40, "Snacks & Munchies"],
+      ["Masala Corn Puffs", "85 g", 20, 20, "Snacks & Munchies"],
+      ["Butter Popcorn Tub", "120 g", 45, 55, "Snacks & Munchies"],
+      ["Choco Chip Cookies", "150 g", 30, 35, "Snacks & Munchies"],
+      ["Bourbon Cream Biscuits", "120 g", 25, 30, "Snacks & Munchies"],
+      ["Roasted Almonds Pouch", "200 g", 185, 225, "Snacks & Munchies"],
+      ["Salted Cashews Pouch", "200 g", 195, 240, "Snacks & Munchies"],
+      ["Aloo Bhujia Namkeen", "400 g", 95, 115, "Snacks & Munchies"],
+      ["Navratan Mixture", "350 g", 88, 105, "Snacks & Munchies"],
+      ["Dark Chocolate Bar", "80 g", 75, 90, "Snacks & Munchies"],
+      ["Wafer Chocolate Rolls", "100 g", 50, 60, "Snacks & Munchies"],
+      ["Peri Peri Makhana", "75 g", 65, 80, "Snacks & Munchies"],
+      ["Nachos Cheese Dip Combo", "150 g", 85, 100, "Snacks & Munchies"],
+      ["Digestive Marie Biscuits", "250 g", 32, 38, "Snacks & Munchies"],
+      ["Trail Mix Berry & Seed", "150 g", 140, 170, "Snacks & Munchies"],
+      ["Cheese Crackers", "120 g", 45, 55, "Snacks & Munchies"],
+      ["Fruit Jelly Cups", "6 pcs", 55, 65, "Snacks & Munchies"],
+
+      // Beverages & Tea (16)
+      ["Assam Leaf Tea", "250 g", 115, 135, "Beverages & Tea"],
+      ["Gold Dust Tea", "500 g", 225, 255, "Beverages & Tea"],
+      ["Instant Filter Coffee", "100 g", 165, 195, "Beverages & Tea"],
+      ["Cold Brew Coffee Bottle", "250 ml", 70, 85, "Beverages & Tea"],
+      ["Sparkling Cola Can", "300 ml", 40, 40, "Beverages & Tea"],
+      ["Lemon Lime Soda Can", "300 ml", 40, 40, "Beverages & Tea"],
+      ["100% Orange Juice", "1 L", 115, 135, "Beverages & Tea"],
+      ["Mixed Fruit Nectar", "1 L", 95, 110, "Beverages & Tea"],
+      ["Packaged Mineral Water", "1 L", 20, 20, "Beverages & Tea"],
+      ["Electrolyte Sports Drink", "500 ml", 45, 50, "Beverages & Tea"],
+      ["Green Tea Bags", "25 bags", 110, 130, "Beverages & Tea"],
+      ["Chocolate Milkshake", "200 ml", 35, 40, "Beverages & Tea"],
+      ["Ginger Ale Can", "250 ml", 55, 65, "Beverages & Tea"],
+      ["Coconut Water Tetra", "1 L", 99, 120, "Beverages & Tea"],
+      ["Peach Iced Tea", "500 ml", 50, 60, "Beverages & Tea"],
+      ["Malted Health Drink Jar", "500 g", 240, 275, "Beverages & Tea"],
+
+      // Staples & Grains (16)
+      ["Aged Basmati Rice", "1 kg", 129, 155, "Staples & Grains"],
+      ["Sona Masoori Rice", "5 kg", 310, 360, "Staples & Grains"],
+      ["Whole Wheat Chakki Atta", "5 kg", 225, 260, "Staples & Grains"],
+      ["Unpolished Toor Dal", "1 kg", 155, 180, "Staples & Grains"],
+      ["Yellow Moong Dal", "1 kg", 132, 155, "Staples & Grains"],
+      ["Kabuli Chana", "500 g", 78, 92, "Staples & Grains"],
+      ["Sunflower Cooking Oil", "1 L", 138, 160, "Staples & Grains"],
+      ["Cold Pressed Groundnut Oil", "1 L", 195, 225, "Staples & Grains"],
+      ["Iodized Crystal Salt", "1 kg", 24, 28, "Staples & Grains"],
+      ["Sulphur-Free Sugar", "1 kg", 48, 55, "Staples & Grains"],
+      ["Rolled Oats Pouch", "500 g", 95, 115, "Staples & Grains"],
+      ["Classic Masala Poha", "500 g", 46, 55, "Staples & Grains"],
+      ["Durum Wheat Suji (Rava)", "500 g", 36, 42, "Staples & Grains"],
+      ["Turmeric Haldi Powder", "200 g", 58, 68, "Staples & Grains"],
+      ["Kashmiri Red Chilli Powder", "200 g", 84, 98, "Staples & Grains"],
+      ["Garam Masala Blend", "100 g", 68, 80, "Staples & Grains"],
+
+      // Personal Care & Home (16)
+      ["Herbal Bath Soap", "125 g", 42, 48, "Personal Care & Home"],
+      ["Anti-Dandruff Shampoo", "340 ml", 215, 250, "Personal Care & Home"],
+      ["Fluoride Toothpaste", "150 g", 88, 105, "Personal Care & Home"],
+      ["Charcoal Soft Toothbrush", "Pack of 2", 65, 80, "Personal Care & Home"],
+      ["Aloe Handwash Refill", "750 ml", 110, 135, "Personal Care & Home"],
+      ["Lemon Dishwash Gel", "500 ml", 98, 115, "Personal Care & Home"],
+      ["Liquid Laundry Detergent", "1 L", 175, 205, "Personal Care & Home"],
+      ["Fabric Conditioner", "860 ml", 165, 195, "Personal Care & Home"],
+      ["Multi-Surface Floor Cleaner", "1 L", 125, 145, "Personal Care & Home"],
+      ["2-Ply Facial Tissues", "200 pulls", 75, 90, "Personal Care & Home"],
+      ["Kitchen Roll Towels", "2 rolls", 85, 100, "Personal Care & Home"],
+      ["Antiseptic Liquid", "250 ml", 118, 135, "Personal Care & Home"],
+      ["Hydrating Body Lotion", "400 ml", 210, 250, "Personal Care & Home"],
+      ["Vitamin C Face Wash", "100 ml", 145, 175, "Personal Care & Home"],
+      ["Aluminum Foil Roll", "72 sq ft", 135, 160, "Personal Care & Home"],
+      ["Garbage Bags Medium", "30 bags", 95, 115, "Personal Care & Home"]
+    ];
+
+    const PRODUCTS = BASE_ITEMS.map((item, idx) => {
+      const [name, unit, price, mrp, category] = item;
+      const discount = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
+      const fallbackImg = CATEGORY_IMAGES[category];
+      const image = ITEM_IMAGES[name] || fallbackImg;
+      return {
+        id: idx + 1,
+        name,
+        unit,
+        price,
+        mrp,
+        discount,
+        category,
+        image,
+        fallbackImg,
+        description: `Freshly stocked ${name.toLowerCase()} (${unit}) from ApnaMart's neighborhood dark store. Quality-checked for 10-minute doorstep delivery.`
+      };
+    });
+
+    const state = {
+      category: "All",
+      search: "",
+      sort: "featured",
+      cart: {}, // { [productId]: qty }
+      couponApplied: false,
+      address: "Sector 14, Main Market Road, Mumbai",
+      user: null, // { name, phone }
+      pendingCheckout: false,
+      orders: []
+    };
+
+    let countdownInterval = null;
+
+    function init() {
+      renderCategories();
+      renderProducts();
+      updateCartUI();
+      updateAuthUI();
+      updateAddressUI();
+      renderOrders();
+    }
+
+    function renderCategories() {
+      const bar = document.getElementById("categoryBar");
+      bar.innerHTML = CATEGORIES.map(cat => {
+        const active = state.category === cat.name;
+        return `
+          <button onclick="selectCategory('${cat.name.replace(/'/g, "\\'")}')"
+            class="shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition ${
+              active
+                ? "brand-purple text-white border-purple-900 shadow-sm"
+                : "bg-white text-gray-700 border-gray-200 hover:border-purple-300"
+            }">
+            <i class="fa-solid ${cat.icon} ${active ? "text-yellow-300" : "brand-pink-text"}"></i>
+            <span>${cat.name}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function selectCategory(catName) {
+      state.category = catName;
+      document.getElementById("activeCategoryTitle").textContent =
+        catName === "All" ? "All 100 Essentials" : catName;
+      renderCategories();
+      renderProducts();
+      scrollToProducts();
+    }
+
+    function handleSearch(val) {
+      state.search = val.trim().toLowerCase();
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", !state.search);
+      renderProducts();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById("searchInput");
+      input.value = "";
+      handleSearch("");
+      input.focus();
+    }
+
+    function handleSort(val) {
+      state.sort = val;
+      renderProducts();
+    }
+
+    function getFilteredProducts() {
+      let list = PRODUCTS.filter(p => {
+        const matchCat = state.category === "All" || p.category === state.category;
+        const matchSearch =
+          !state.search ||
+          p.name.toLowerCase().includes(state.search) ||
+          p.category.toLowerCase().includes(state.search);
+        return matchCat && matchSearch;
+      });
+
+      if (state.sort === "low") list = [...list].sort((a, b) => a.price - b.price);
+      else if (state.sort === "high") list = [...list].sort((a, b) => b.price - a.price);
+      else if (state.sort === "discount") list = [...list].sort((a, b) => b.discount - a.discount);
+
+      return list;
+    }
+
+    function renderProducts() {
+      const list = getFilteredProducts();
+      const grid = document.getElementById("productGrid");
+      const empty = document.getElementById("emptyState");
+      document.getElementById("productCountBadge").textContent = `Showing ${list.length} of ${PRODUCTS.length} items`;
+
+      if (!list.length) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = list.map(p => {
+        const qty = state.cart[p.id] || 0;
+        return `
+          <div class="product-card bg-white rounded-2xl border border-gray-100 p-3 flex flex-col justify-between shadow-2xs">
+            <div>
+              <div onclick="openProductModal(${p.id})" class="relative aspect-square rounded-xl bg-gray-50 overflow-hidden mb-2.5 cursor-pointer group">
+                <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${p.fallbackImg}';" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                ${p.discount > 0 ? `<span class="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow-xs">${p.discount}% OFF</span>` : ""}
+                <span class="absolute bottom-2 right-2 bg-white/95 text-purple-900 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow-xs">
+                  <i class="fa-solid fa-bolt text-amber-500 mr-0.5"></i>10M
+                </span>
+              </div>
+              <p onclick="openProductModal(${p.id})" class="text-xs sm:text-sm font-bold text-gray-900 line-clamp-2 cursor-pointer hover:text-purple-800">${p.name}</p>
+              <p class="text-[11px] font-medium text-gray-500 mt-0.5">${p.unit}</p>
+            </div>
+
+            <div class="mt-3 pt-2 flex items-center justify-between gap-2">
+              <div>
+                <span class="text-sm font-extrabold text-gray-900">₹${p.price}</span>
+                ${p.mrp > p.price ? `<span class="block text-[11px] text-gray-400 line-through leading-none">₹${p.mrp}</span>` : ""}
+              </div>
+
+              ${
+                qty === 0
+                  ? `<button onclick="addToCart(${p.id})" class="border border-pink-500 text-pink-600 hover:bg-pink-50 font-extrabold text-xs px-3.5 py-1.5 rounded-lg transition active:scale-95">ADD</button>`
+                  : `<div class="flex items-center brand-pink text-white rounded-lg overflow-hidden shadow-xs">
+                      <button onclick="updateQty(${p.id}, -1)" class="px-2.5 py-1.5 text-xs font-extrabold hover:bg-black/10">-</button>
+                      <span class="px-2 text-xs font-extrabold">${qty}</span>
+                      <button onclick="updateQty(${p.id}, 1)" class="px-2.5 py-1.5 text-xs font-extrabold hover:bg-black/10">+</button>
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function addToCart(id) {
+      state.cart[id] = (state.cart[id] || 0) + 1;
+      updateCartUI();
+      renderProducts();
+      showToast("Added to your 10-min cart");
+    }
+
+    function updateQty(id, delta) {
+      const next = (state.cart[id] || 0) + delta;
+      if (next <= 0) delete state.cart[id];
+      else state.cart[id] = next;
+      updateCartUI();
+      renderProducts();
+    }
+
+    function getCartTotals() {
+      let count = 0;
+      let itemTotal = 0;
+      for (const [idStr, qty] of Object.entries(state.cart)) {
+        const prod = PRODUCTS.find(p => p.id === Number(idStr));
+        if (prod) {
+          count += qty;
+          itemTotal += prod.price * qty;
+        }
+      }
+      const handling = itemTotal > 0 ? 5 : 0;
+      const delivery = itemTotal === 0 ? 0 : (itemTotal >= 199 ? 0 : 25);
+      const discount = (state.couponApplied && itemTotal >= 199) ? 50 : 0;
+      const grandTotal = Math.max(0, itemTotal + handling + delivery - discount);
+      return { count, itemTotal, handling, delivery, discount, grandTotal };
+    }
+
+    function updateCartUI() {
+      const { count, itemTotal, delivery, discount, grandTotal } = getCartTotals();
+      const summary = document.getElementById("headerCartSummary");
+      summary.innerHTML = count > 0
+        ? `<span class="block text-xs font-extrabold">${count} ${count === 1 ? "item" : "items"}</span><span class="block text-[11px] font-bold text-pink-100">₹${grandTotal}</span>`
+        : `<span class="block text-xs font-bold">My Cart</span>`;
+
+      document.getElementById("drawerItemCount").textContent = `${count} ${count === 1 ? "item" : "items"}`;
+
+      const pct = Math.min(100, Math.round((itemTotal / 199) * 100));
+      document.getElementById("freeDeliveryBar").style.width = `${pct}%`;
+      document.getElementById("freeDeliveryMsg").textContent =
+        itemTotal >= 199
+          ? "Yay! You unlocked FREE 10-min delivery"
+          : `Add items worth ₹${Math.max(0, 199 - itemTotal)} more for FREE delivery`;
+
+      const emptyView = document.getElementById("emptyCartView");
+      const popView = document.getElementById("populatedCartView");
+      const footer = document.getElementById("cartFooter");
+
+      if (count === 0) {
+        emptyView.classList.remove("hidden");
+        popView.classList.add("hidden");
+        footer.classList.add("hidden");
+        return;
+      }
+
+      emptyView.classList.add("hidden");
+      popView.classList.remove("hidden");
+      footer.classList.remove("hidden");
+
+      const itemsHtml = Object.entries(state.cart).map(([idStr, qty]) => {
+        const p = PRODUCTS.find(item => item.id === Number(idStr));
+        if (!p) return "";
+        return `
+          <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+            <img src="${p.image}" alt="${p.name}" onerror="this.onerror=null;this.src='${p.fallbackImg}';" class="w-12 h-12 rounded-xl object-cover bg-gray-100 shrink-0" />
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-gray-900 truncate">${p.name}</p>
+              <p class="text-[11px] text-gray-500">${p.unit} • ₹${p.price} each</p>
+            </div>
+            <div class="flex items-center brand-pink text-white rounded-lg overflow-hidden shrink-0">
+              <button onclick="updateQty(${p.id}, -1)" class="px-2 py-1 text-xs font-extrabold">-</button>
+              <span class="px-2 text-xs font-extrabold">${qty}</span>
+              <button onclick="updateQty(${p.id}, 1)" class="px-2 py-1 text-xs font-extrabold">+</button>
+            </div>
+            <span class="text-xs font-extrabold text-gray-900 w-12 text-right">₹${p.price * qty}</span>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("cartItemsList").innerHTML = itemsHtml;
+      document.getElementById("billItemTotal").textContent = `₹${itemTotal}`;
+      document.getElementById("billDeliveryFee").textContent = delivery === 0 ? "FREE" : `₹${delivery}`;
+
+      const discRow = document.getElementById("billDiscountRow");
+      if (discount > 0) {
+        discRow.classList.remove("hidden");
+        discRow.classList.add("flex");
+        document.getElementById("billDiscount").textContent = `-₹${discount}`;
+      } else {
+        discRow.classList.add("hidden");
+        discRow.classList.remove("flex");
+      }
+
+      document.getElementById("billGrandTotal").textContent = `₹${grandTotal}`;
+      document.getElementById("footerPayTotal").textContent = `₹${grandTotal}`;
+    }
+
+    function applyCoupon() {
+      const code = document.getElementById("couponInput").value.trim().toUpperCase();
+      const fb = document.getElementById("couponFeedback");
+      const { itemTotal } = getCartTotals();
+      fb.classList.remove("hidden");
+
+      if (code === "WELCOME50") {
+        if (itemTotal >= 199) {
+          state.couponApplied = true;
+          fb.className = "text-[11px] mt-1.5 text-emerald-600 font-bold";
+          fb.textContent = "WELCOME50 applied! ₹50 discount unlocked.";
+        } else {
+          state.couponApplied = false;
+          fb.className = "text-[11px] mt-1.5 text-amber-600 font-bold";
+          fb.textContent = `Add ₹${199 - itemTotal} more to use WELCOME50 (min order ₹199).`;
+        }
+      } else {
+        state.couponApplied = false;
+        fb.className = "text-[11px] mt-1.5 text-rose-600 font-bold";
+        fb.textContent = "Invalid coupon code. Try WELCOME50.";
+      }
+      updateCartUI();
+    }
+
+    function toggleCart(open) {
+      const drawer = document.getElementById("cartDrawer");
+      const overlay = document.getElementById("cartOverlay");
+      if (open) {
+        overlay.classList.remove("hidden");
+        requestAnimationFrame(() => drawer.classList.remove("translate-x-full"));
+      } else {
+        drawer.classList.add("translate-x-full");
+        setTimeout(() => overlay.classList.add("hidden"), 280);
+      }
+    }
+
+    function openProductModal(id) {
+      const p = PRODUCTS.find(item => item.id === id);
+      if (!p) return;
+      const modalImg = document.getElementById("modalProdImg");
+      modalImg.onerror = () => { modalImg.onerror = null; modalImg.src = p.fallbackImg; };
+      modalImg.src = p.image;
+      modalImg.alt = p.name;
+      document.getElementById("modalProdBadge").textContent = p.discount > 0 ? `${p.discount}% OFF • 10 MINS` : "10 MINS";
+      document.getElementById("modalProdCat").textContent = p.category;
+      document.getElementById("modalProdName").textContent = p.name;
+      document.getElementById("modalProdUnit").textContent = p.unit;
+      document.getElementById("modalProdPrice").textContent = `₹${p.price}`;
+      document.getElementById("modalProdMrp").textContent = p.mrp > p.price ? `₹${p.mrp}` : "";
+      document.getElementById("modalProdDesc").textContent = p.description;
+
+      const qty = state.cart[p.id] || 0;
+      document.getElementById("modalActionContainer").innerHTML = qty === 0
+        ? `<button onclick="addToCart(${p.id}); openProductModal(${p.id});" class="w-full brand-pink text-white font-extrabold py-3 rounded-xl text-sm shadow">Add to Cart • ₹${p.price}</button>`
+        : `<div class="flex items-center justify-between brand-pink text-white rounded-xl px-4 py-2 font-extrabold">
+            <button onclick="updateQty(${p.id}, -1); openProductModal(${p.id});" class="text-lg px-2">-</button>
+            <span class="text-sm">${qty} in cart</span>
+            <button onclick="updateQty(${p.id}, 1); openProductModal(${p.id});" class="text-lg px-2">+</button>
+          </div>`;
+
+      openModal("productModal");
+    }
+
+    function setAddress(addr) {
+      state.address = addr;
+      updateAddressUI();
+      closeModal("locationModal");
+      showToast("Delivery address updated");
+    }
+
+    function saveCustomAddress() {
+      const val = document.getElementById("customAddressInput").value.trim();
+      if (!val) return;
+      setAddress(val);
+      document.getElementById("customAddressInput").value = "";
+    }
+
+    function updateAddressUI() {
+      document.getElementById("currentAddressText").textContent = state.address;
+      document.getElementById("mobileAddressText").textContent = state.address;
+      document.getElementById("checkoutAddrPreview").textContent = state.address;
+    }
+
+    function updateAuthUI() {
+      const label = document.getElementById("userLabel");
+      label.textContent = state.user ? state.user.name.split(" ")[0] : "Sign In";
+    }
+
+    function handleLogin() {
+      const name = document.getElementById("loginNameInput").value.trim();
+      const phone = document.getElementById("loginPhoneInput").value.replace(/\D/g, "");
+      const err = document.getElementById("loginErrorMsg");
+
+      if (name.length < 2) {
+        err.textContent = "Please enter your full name.";
+        err.classList.remove("hidden");
+        return;
+      }
+      if (phone.length !== 10) {
+        err.textContent = "Please enter a valid 10-digit mobile number.";
+        err.classList.remove("hidden");
+        return;
+      }
+
+      err.classList.add("hidden");
+      state.user = { name, phone };
+      updateAuthUI();
+      closeModal("loginModal");
+      showToast(`Signed in as ${name}`);
+
+      if (state.pendingCheckout) {
+        state.pendingCheckout = false;
+        openCheckout();
+      }
+    }
+
+    function openCheckout() {
+      const { grandTotal } = getCartTotals();
+      if (grandTotal <= 0) return;
+
+      if (!state.user) {
+        state.pendingCheckout = true;
+        document.getElementById("authNoticeBanner").classList.remove("hidden");
+        openModal("loginModal");
+        return;
+      }
+
+      document.getElementById("authNoticeBanner").classList.add("hidden");
+      document.getElementById("checkoutUserBadge").textContent = `${state.user.name} (+91 ${state.user.phone})`;
+      document.getElementById("checkoutAmountBadge").textContent = `₹${grandTotal}`;
+      document.getElementById("checkoutBtnAmount").textContent = `₹${grandTotal}`;
+      document.getElementById("qrPayAmount").textContent = `₹${grandTotal}`;
+
+      const upiUri = encodeURIComponent(`upi://pay?pa=apnamart.10min@upi&pn=ApnaMart&am=${grandTotal}&cu=INR`);
+      document.getElementById("upiQrImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${upiUri}`;
+
+      onPaymentMethodChange();
+      openModal("checkoutModal");
+    }
+
+    function onPaymentMethodChange() {
+      const method = document.querySelector('input[name="payMethod"]:checked').value;
+      document.getElementById("upiScannerPanel").classList.toggle("hidden", method !== "UPI QR Scanner");
+      document.getElementById("cardDetailsPanel").classList.toggle("hidden", method !== "Debit / Credit Card");
+      document.getElementById("checkoutErrorMsg").classList.add("hidden");
+    }
+
+    function formatCardNumber(input) {
+      const digits = input.value.replace(/\D/g, "").slice(0, 16);
+      input.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+    }
+
+    function formatCardExpiry(input) {
+      const digits = input.value.replace(/\D/g, "").slice(0, 4);
+      input.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    }
+
+    function getCustomerMapUrl(customerName, address) {
+      const destinationQuery = `${customerName} - ${address}`;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destinationQuery)}`;
+    }
+
+    function placeOrder() {
+      const method = document.querySelector('input[name="payMethod"]:checked').value;
+      const err = document.getElementById("checkoutErrorMsg");
+      err.classList.add("hidden");
+
+      if (method === "UPI QR Scanner" && !document.getElementById("upiScannedCheckbox").checked) {
+        err.textContent = "Please confirm UPI QR scan/payment before placing the order.";
+        err.classList.remove("hidden");
+        return;
+      }
+
+      if (method === "Debit / Credit Card") {
+        const cardNum = document.getElementById("cardNumberInput").value.replace(/\s/g, "");
+        const expiry = document.getElementById("cardExpiryInput").value.trim();
+        const cvv = document.getElementById("cardCvvInput").value.trim();
+        const holder = document.getElementById("cardHolderInput").value.trim();
+
+        if (cardNum.length < 13 || cardNum.length > 16) {
+          err.textContent = "Enter a valid card number (13–16 digits).";
+          err.classList.remove("hidden");
+          return;
+        }
+        if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) {
+          err.textContent = "Enter expiry in MM/YY format.";
+          err.classList.remove("hidden");
+          return;
+        }
+        if (cvv.length < 3 || cvv.length > 4) {
+          err.textContent = "Enter a valid CVV.";
+          err.classList.remove("hidden");
+          return;
+        }
+        if (!holder) {
+          err.textContent = "Enter the name on the card.";
+          err.classList.remove("hidden");
+          return;
+        }
+      }
+
+      const totals = getCartTotals();
+      const orderId = `#AM${Math.floor(1000 + Math.random() * 9000)}`;
+      const itemCount = totals.count;
+      const newOrder = {
+        id: orderId,
+        customerName: state.user.name,
+        total: totals.grandTotal,
+        itemCount,
+        method,
+        address: state.address,
+        secondsLeft: 600,
+        placedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      };
+
+      state.orders.unshift(newOrder);
+      state.cart = {};
+      state.couponApplied = false;
+      document.getElementById("couponInput").value = "";
+      document.getElementById("couponFeedback").classList.add("hidden");
+
+      updateCartUI();
+      renderProducts();
+      renderOrders();
+      closeModal("checkoutModal");
+      toggleCart(false);
+      startLiveCountdown(newOrder);
+      showToast(`Order ${orderId} placed! Arriving in 10 mins`);
+    }
+
+    function startLiveCountdown(order) {
+      if (countdownInterval) clearInterval(countdownInterval);
+      const banner = document.getElementById("liveOrderBanner");
+      banner.classList.remove("hidden");
+      document.getElementById("bannerOrderId").textContent = order.id;
+      document.getElementById("bannerCustomerDestination").innerHTML =
+        `<i class="fa-solid fa-user-check mr-1"></i>Destination (${order.customerName}): ${order.address}`;
+      document.getElementById("bannerMapLink").href = getCustomerMapUrl(order.customerName, order.address);
+
+      const tick = () => {
+        const mins = String(Math.floor(order.secondsLeft / 60)).padStart(2, "0");
+        const secs = String(order.secondsLeft % 60).padStart(2, "0");
+        document.getElementById("bannerCountdown").textContent = `${mins}:${secs}`;
+        document.getElementById("bannerOrderStatus").textContent =
+          order.secondsLeft > 420
+            ? `Rider assigned & packing fresh items for ${order.customerName}`
+            : order.secondsLeft > 120
+              ? `Rider speeding toward ${order.customerName} (${order.address})`
+              : `Rider almost at ${order.customerName}'s doorstep!`;
+        renderOrders();
+        if (order.secondsLeft <= 0) clearInterval(countdownInterval);
+        else order.secondsLeft -= 1;
+      };
+      tick();
+      countdownInterval = setInterval(tick, 1000);
+    }
+
+    function renderOrders() {
+      const container = document.getElementById("ordersListContainer");
+      if (!state.orders.length) {
+        container.innerHTML = `<p class="text-xs text-gray-500 text-center py-8">No orders yet. Add items to your cart to place a 10-minute order.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.orders.map(o => {
+        const mins = String(Math.floor(o.secondsLeft / 60)).padStart(2, "0");
+        const secs = String(o.secondsLeft % 60).padStart(2, "0");
+        const mapUrl = getCustomerMapUrl(o.customerName, o.address);
+        return `
+          <div class="border border-gray-200 rounded-xl p-3.5 space-y-2 bg-gray-50/60">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-purple-900">${o.id} • ${o.placedAt}</span>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                ${o.secondsLeft > 0 ? `ETA ${mins}:${secs}` : "Delivered"}
+              </span>
+            </div>
+            <p class="text-xs font-bold text-gray-800">Customer: ${o.customerName} • ${o.itemCount} items • ₹${o.total} via ${o.method}</p>
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] text-gray-500 truncate"><i class="fa-solid fa-location-dot mr-1"></i>${o.address}</p>
+              <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-[11px] font-extrabold text-purple-800 hover:underline">
+                <i class="fa-solid fa-map-location-dot mr-1"></i>Destination Map
+              </a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function scrollToProducts() {
+      document.getElementById("productsSection").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetHome() {
+      state.category = "All";
+      state.search = "";
+      state.sort = "featured";
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").classList.add("hidden");
+      document.getElementById("sortSelect").value = "featured";
+      document.getElementById("activeCategoryTitle").textContent = "All 100 Essentials";
+      renderCategories();
+      renderProducts();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastText").textContent = msg;
+      toast.classList.remove("opacity-0", "pointer-events-none");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "pointer-events-none");
+      }, 2200);
+    }
+
+    init();
+  </script>
+</body>
+</html>
